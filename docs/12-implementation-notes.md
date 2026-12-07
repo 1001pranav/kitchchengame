@@ -6,6 +6,27 @@ starting Phase 2; spec gaps should be closed **in the docs**, not only in code.
 
 ---
 
+## 0. The game moved to Godot (this supersedes the Flutter notes below)
+
+The shipped game is now `game/`, a Godot 4.5.1 project; the Flutter app (`app/`) was
+removed. What changed and why:
+
+| Before | Now | Why |
+|---|---|---|
+| Flutter app drawing a 2D overhead plan | Godot 3D restaurant (`game/scripts/scene/`) built from the outlet's tables and stations, driven tick by tick by the sim | Players found the 2D plan did not feel like a game |
+| Simulation in Dart (`packages/sim_core`) used directly by the app | The same simulation ported line for line to GDScript (`game/sim/parts/*.gdp` → `sim.gd`); the Dart package stays as the reference with its tests | Godot needs it in-engine; keeping Dart as the reference lets CI prove the port exact |
+| Commands as Dart classes | Commands as dictionaries with the same field names (`{"type": "BuyRestaurant", "offerIndex": 2}`); `type_` where the Dart field was itself called `type` | No class per command in GDScript |
+| Dart `List.sort` order | `game/sim/dsort.gd`, Dart's sort ported exactly | Ties must land in the same order or the random stream diverges |
+| Kenney mini characters | Figures built in code (`person.gd`): adult proportions, faceless, outfits by role | The toy characters read as a children's game |
+| No audio files | Synthesised music and ambience (`game/tools/make_audio.py`) next to the existing effect sounds | No licences to manage |
+
+**Parity guarantee.** `packages/sim_core/tool/trace.dart` and `game/tools/trace.gd` play the
+same scripted games; `game/tools/compare.py` compares full state every prep and close.
+CI runs three of them (including the chain stage) and fails on any difference.
+Sections 1–6 below describe the Flutter build and are kept for history.
+
+---
+
 ## 1. Decisions that depart from doc 08
 
 | Doc says | Built | Why |

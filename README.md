@@ -4,51 +4,51 @@ An offline, single-player restaurant management game for mobile. You buy a runni
 restaurant — staff, debts and problems included — work the floor yourself until you can
 afford not to, and grow it into a chain.
 
-**Stack:** Flutter 3.50.1 (Dart 3.14) · **Platforms:** Android, iOS (portrait); a web
-build is used for previews · **Status:** Phase 1 (MVP) playable — one Italian restaurant,
-stages 1–2 and the stage 3 threshold as the win condition of this version.
+**Engine:** Godot 4.5.1 (GDScript, Compatibility renderer) · **Platform:** Android
+(portrait) · **Status:** the full game is playable: one restaurant through to a chain
+with managers, five cuisines, stages 1–5.
 
 ## Play it
 
-```bash
-cd app && flutter pub get && flutter run
-```
+Every push builds an Android APK on GitHub Actions (artifact `kitchen-chain-apk`,
+debug-signed: install it directly, not via the Play Store).
 
-A browser preview (no install needed): `flutter build web --no-web-resources-cdn` then
-serve `app/build/web` with any static server. Saves are kept in memory on the web
-build only; on phones they are files in the app's documents folder.
+To run it on a computer: open `game/project.godot` in Godot 4.5.1 and press Play, or
+
+```bash
+godot --path game
+```
 
 ## What is in the game
 
 | Area | In this version |
 |---|---|
-| Start | Difficulty (Easy / Normal / Hard), Italian theme, five takeover offers (Excellent → Worst) with honest pricing, inspection before buying, the starting loan |
-| Day loop | Prep board (forecast, needs-attention list that links to the fix, team cover, shift target, where you start) → live service → three-page close report → next day |
-| Service | 360 ticks, 11:00–23:00; parties arrive in waves, wait for a table, order, wait for food, eat, pay. You stand at Door & till, Tables, Pass or Dishes; spend favours to **rush** a table's food or **treat** waiting guests; **bring the bill**; move floor staff between jobs; tap any job to do it yourself. Kitchen strip with station slots, dirty-plate meter, pass. Pause, 1×, 2×, fast-forward when every job is covered; quiet spells speed up by themselves |
-| Staff | Hire (weekly applicants, skill shown as a range until known), fire, raise, train, warn, promote, day off; everyone has one weekday off and a coverage strip shows the gaps; happiness built from 11 visible factors with the reason for every point; absence, lateness, burnout, quitting with or without notice |
-| Stock | Batches with use-by days, FIFO, storage capacity, six suppliers that differ in price, quality, reliability, minimum order and credit; late, short and bad deliveries; price drift and spikes; keep-in-stock levels (stage 2) |
-| Kitchen | Menu prices 60–180%, food cost and profit per dish, dishes on/off, menu rework; equipment wear, age, breakdowns, servicing, cheap/proper repairs, replace, sell, buy new |
-| Money | Daily P&L, Sunday wages/rent/loan, monthly utilities/tax/licence, cash chart, bank loans with the five checks shown before you apply, counter-offers, private lender, early repayment, bank trust, company value, bankruptcy and lifelines (emergency loan, sell equipment, investor) |
-| Growth | Stage 2 unlocks marketing (flyers, local ad, promotion day, food blogger — each a gamble with a reported outcome and return on spend) and automatic re-ordering; the "health" of the outlet (buzz, menu freshness, equipment age, cost creep, rivals) |
-| Drama | 43 situations (doc 05's 41 plus two follow-ups) driven by data, ten inherited hidden problems |
-| Teaching | Every number opens a "Why?" sheet; trade words are underlined and open a card; a searchable Handbook of all 70 terms; tips on days 1–3; the game-over screen shows the timeline that led there |
-
-Not in this version (Phase 2+ in doc 09): more locations, managers, the other cuisines,
-sound files and final art. Placeholder art is drawn with Material icons behind
-`AssetCatalog` so real art can be dropped in later.
+| The room | A 3D restaurant built from the outlet's data (tables, kitchen stations) and driven by the simulation: guests queue, sit, eat, pay or storm out; cooks work the line; waiters carry trays. Adult figures in a scale-model style, warm night lighting, pinch to zoom |
+| Start | Five restaurants for sale (Excellent → Run-down) with hidden problems, inspection before buying, the starting loan |
+| Day loop | Briefing (forecast, walk-out target, what needs attention, where you start) → live service → night report with a verdict → sleep |
+| Service | 360 ticks, 11:00–23:00. Tap a job over a table to do it yourself; tap a party to rush their food, treat them or bring the bill; stand at the door, tables, pass or dishes; pause, 1×, 2×, 4× |
+| Running it | Staff (hire, train, days off, fire), stock (suggested orders, Cash & Carry), menu (prices, dishes on/off), money (cash, profit, loans) |
+| Drama | Data-driven situations (staff, suppliers, inspections, breakdowns, critics) and inherited hidden problems, with choices that cost money or goodwill |
+| The chain | From stage 3: buy or build outlets, hire managers and set their rules, answer their requests, switch between outlets and drive between them during service, sell or close outlets, central kitchen, bulk contracts, franchising |
+| Sound | Lounge-jazz music and room/kitchen ambience synthesised by `game/tools/make_audio.py`; effects for payments, walk-outs, incidents |
+| Settings | Music, sounds, large text |
 
 ## Repository layout
 
 ```
-docs/                    design documents (source of truth)
-packages/sim_core/       pure Dart simulation: no Flutter, no dart:io in lib/
-  data/                  balance.json + content JSON (bundled into the app as-is)
-  lib/src/systems/       one file per system (service, staff, inventory, finance, …)
-  test/                  unit, scenario, determinism and save tests
-  tool/                  balance bot (tool/balance.dart) and diagnostics
-app/                     Flutter app (renders state, sends commands; no game rules)
-prototype/               earlier throwaway prototypes (economy loop, service feel)
-tool/ci.sh               every check that must pass
+docs/                    design documents (source of truth for the rules)
+game/                    the Godot game
+  sim/parts/*.gdp        the simulation in GDScript, concatenated into sim/sim.gd
+                         by tools/build_sim.py (edit the parts, not sim.gd)
+  sim/model.gd           state classes, generated by tools/build_model.py
+  scripts/               main flow and screens (main.gd), 3D room (scene/), UI style (ui/)
+  data/                  content JSON (a copy of packages/sim_core/data)
+  assets/                CC0 models (Kenney), fonts (OFL), sound, icon
+  tools/                 parity trace, screenshots, recording, asset generators
+packages/sim_core/       the reference simulation in pure Dart, with its tests;
+                         the Godot sim must match it exactly (see Checks)
+prototype/               earlier throwaway prototypes
+tool/ci.sh               the checks for the reference sim and the content copy
 ```
 
 ## Checks
@@ -57,9 +57,18 @@ tool/ci.sh               every check that must pass
 ./tool/ci.sh
 ```
 
-runs `dart format`, `dart analyze --fatal-infos` and `dart test` on the simulation,
-`flutter analyze` and `flutter test` on the app (widget tests at 360×640 and 390×844,
-and 360×640 with text at 130%).
+runs `dart format`, `dart analyze --fatal-infos` and `dart test` on the reference
+simulation and checks that `game/data` matches it. On GitHub Actions a second job plays
+the same scripted games (several seeds, tiers, and the chain stage) in Dart and in Godot
+and compares the full game state day by day: they must be identical. To run one locally:
+
+```bash
+(cd packages/sim_core && dart run tool/trace.dart 4 normal 2 40 chain > /tmp/d.jsonl)
+(cd game && godot --headless -s res://tools/trace.gd -- 4 normal 2 40 /tmp/g.jsonl chain)
+python3 game/tools/compare.py /tmp/d.jsonl /tmp/g.jsonl
+```
+
+After editing the simulation, rebuild `sim.gd` with `python3 game/tools/build_sim.py`.
 
 Balance bot: `cd packages/sim_core && dart run tool/balance.dart good competent 30 26`
 (tier, policy = passive | chores | competent, seeds, weeks).

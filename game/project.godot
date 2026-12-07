@@ -7,7 +7,7 @@ config/name="Kitchen Chain"
 config/description="Run one restaurant, then a chain."
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

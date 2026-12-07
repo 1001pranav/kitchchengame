@@ -169,6 +169,7 @@ func show_title() -> void:
 		v.add_child(UI.button("New game", _new_game))
 	else:
 		v.add_child(UI.cta("NEW GAME", _new_game))
+	v.add_child(UI.button("Settings", show_settings))
 
 func _new_game() -> void:
 	game.new_game(int(Time.get_unix_time_from_system()) % 100000, "normal")
@@ -417,6 +418,12 @@ func _top_bar() -> void:
 	p.position = Vector2(14, 44)
 	screen.add_child(p)
 	_outlet_strip(Vector2(14, 118))
+	var gear := UI.button("Settings", show_settings)
+	gear.custom_minimum_size = Vector2(0, 36)
+	gear.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	gear.position = Vector2(get_viewport().get_visible_rect().size.x - 104, 52)
+	gear.size = Vector2(90, 36)
+	screen.add_child(gear)
 
 ## Chips for each outlet when there is more than one: tap to look at it.
 func _outlet_strip(at: Vector2) -> void:
@@ -1186,6 +1193,59 @@ func show_game_over() -> void:
 	var m := UI.margin(v, 28, 200, 28, 40)
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	screen.add_child(m)
+
+# ================================================================ settings
+
+func show_settings() -> void:
+	var snd = get_node("/root/Sound")
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.7)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(shade)
+	var v := UI.vbox(12)
+	v.add_child(UI.kicker("Settings", UI.BRASS))
+	v.add_child(UI.title("The house rules", 24))
+	var toggle := func(label: String, on: bool, cb: Callable) -> Button:
+		var b := UI.button(("On  ·  " if on else "Off  ·  ") + label, cb, on)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		return b
+	var rebuild := [null] # holder: a lambda cannot see a variable assigned after it
+	var rows := UI.vbox(8)
+	v.add_child(rows)
+	rebuild[0] = func():
+		for c in rows.get_children():
+			c.queue_free()
+		rows.add_child(toggle.call("Music", snd.music_on, func():
+			snd.music_on = not snd.music_on
+			snd.save_settings()
+			if snd.music_on:
+				snd.music("service" if game.sim != null and game.sim.state.phase == "service" else "title")
+			rebuild[0].call()))
+		rows.add_child(toggle.call("Sounds and room noise", snd.sfx_on, func():
+			snd.sfx_on = not snd.sfx_on
+			snd.save_settings()
+			snd.ambience(snd.sfx_on and game.sim != null and game.sim.state.phase == "service")
+			rebuild[0].call()))
+		rows.add_child(toggle.call("Large text", snd.large_text, func():
+			snd.large_text = not snd.large_text
+			snd.save_settings()
+			snd.apply_text_size()
+			rebuild[0].call()))
+	rebuild[0].call()
+	v.add_child(UI.label("The game saves itself every night when you go to sleep.", 12, UI.MUTED, null, true))
+	if current != "title" and game.sim != null:
+		v.add_child(UI.button("Back to the title screen", func():
+			game.save()
+			shade.queue_free()
+			_backdrop()
+			show_title()))
+	v.add_child(UI.cta("DONE", func(): shade.queue_free()))
+	var p := UI.panel(v, UI.BG, 10, UI.LINE)
+	p.custom_minimum_size.x = minf(get_viewport().get_visible_rect().size.x - 32, 400)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.add_child(c)
+	c.add_child(p)
 
 # ================================================================ incident cards
 

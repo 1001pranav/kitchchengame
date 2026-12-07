@@ -5,6 +5,7 @@ extends Node
 const SETTINGS := "user://settings.cfg"
 var music_on := true
 var sfx_on := true
+var large_text := false
 var _music: Array = []      ## two players for crossfades
 var _music_i := 0
 var _music_name := ""
@@ -21,6 +22,8 @@ func _ready() -> void:
 	if cfg.load(SETTINGS) == OK:
 		music_on = cfg.get_value("sound", "music", true)
 		sfx_on = cfg.get_value("sound", "sfx", true)
+		large_text = cfg.get_value("display", "large_text", false)
+	apply_text_size.call_deferred()
 	for i in 2:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = -80
@@ -37,11 +40,16 @@ func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("sound", "music", music_on)
 	cfg.set_value("sound", "sfx", sfx_on)
+	cfg.set_value("display", "large_text", large_text)
 	cfg.save(SETTINGS)
 	if not music_on:
 		for p in _music:
 			p.stop()
 		_music_name = ""
+
+## Large text scales the whole interface; the 3D room is unaffected.
+func apply_text_size() -> void:
+	get_tree().root.content_scale_factor = 1.15 if large_text else 1.0
 
 func _stream(path: String) -> AudioStream:
 	if not _streams.has(path):

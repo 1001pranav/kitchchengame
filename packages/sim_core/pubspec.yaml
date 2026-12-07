@@ -1,5 +1,5 @@
 name: sim_core
-description: Pure-Dart simulation core for Kitchen Chain. No Flutter, no dart:io in lib.
+description: Reference simulation for Kitchen Chain. The Godot game is checked against it.
 publish_to: none
 version: 0.1.0
 
@@ -10,7 +10,4 @@ dev_dependencies:
   lints: ^5.0.0
   test: ^1.25.0
 
-# Content files are bundled into the Flutter app from here (no copies).
-flutter:
-  assets:
-    - data/
+# data/ is the content source of truth; game/data is the Godot copy (tool/ci.sh checks they match).
